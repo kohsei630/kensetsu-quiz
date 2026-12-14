@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>建設クイズ・キャリア ~現場から社長へ~</title>
+<style>
+:root{--bg:#1f2933;--panel:#2d3b48;--panel2:#394b5b;--accent:#ffb400;--accent2:#f57c00;--ok:#43a047;--ng:#e53935;--text:#f5f7fa;--muted:#9fb3c8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Kaku Gothic ProN","Meiryo",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{background:repeating-linear-gradient(45deg,#ffb400,#ffb400 18px,#222 18px,#222 36px);padding:6px 0}
+header .inner{background:#222;margin:0 auto;max-width:1000px;padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:1.05rem;color:var(--accent)}
+.stats{display:flex;gap:12px;flex-wrap:wrap;font-size:.9rem}
+.stats b{color:var(--accent)}
+nav{max-width:1000px;margin:12px auto 0;display:flex;gap:4px;padding:0 12px;flex-wrap:wrap}
+nav button{flex:1;min-width:80px;padding:10px 4px;border:none;border-radius:8px 8px 0 0;background:var(--panel);color:var(--muted);font-size:.9rem;cursor:pointer}
+nav button.active{background:var(--panel2);color:var(--accent);font-weight:bold}
+main{max-width:1000px;margin:0 auto;padding:16px;background:var(--panel2);border-radius:0 0 10px 10px;min-height:60vh}
+h2{font-size:1.2rem;margin-bottom:10px;color:var(--accent)}
+h3{font-size:1rem;margin:12px 0 6px}
+.card{background:var(--panel);border-radius:10px;padding:14px;margin-bottom:12px}
+.btn{background:var(--accent);color:#222;border:none;padding:10px 16px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:.95rem}
+.btn:hover{background:var(--accent2)}
+.btn:disabled{background:#666;color:#aaa;cursor:not-allowed}
+.btn.sub{background:#4a6072;color:var(--text)}
+.btn.sm{padding:5px 10px;font-size:.8rem}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cats label{background:var(--panel2);padding:5px 10px;border-radius:20px;cursor:pointer;font-size:.85rem}
+.cats input{margin-right:4px}
+.q-head{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem;margin-bottom:6px;flex-wrap:wrap;gap:4px}
+.q-text{font-size:1.05rem;line-height:1.7;margin-bottom:14px;white-space:pre-wrap}
+.tag{display:inline-block;border-radius:4px;padding:1px 6px;font-size:.75rem;margin-left:4px;color:#fff}
+.tag.ex{background:#c62828}.tag.fd{background:#2e7d32}
+.choice{display:block;width:100%;text-align:left;margin-bottom:8px;padding:11px;border-radius:8px;border:2px solid #4a6072;background:var(--panel);color:var(--text);font-size:.98rem;cursor:pointer}
+.choice:hover:not(:disabled){border-color:var(--accent)}
+.choice.correct{background:var(--ok);border-color:var(--ok)}
+.choice.wrong{background:var(--ng);border-color:var(--ng)}
+.explain{margin-top:12px;padding:12px;border-left:4px solid var(--accent);background:#22303c;line-height:1.7;font-size:.93rem}
+.timer{height:8px;background:#22303c;border-radius:4px;overflow:hidden;margin-bottom:10px}
+.timer div{height:100%;background:var(--accent);width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.item{background:var(--panel);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:5px}
+.item .ico{font-size:1.8rem}.item .nm{font-weight:bold}
+.item .ds{font-size:.82rem;color:var(--muted);flex:1}
+.item .pr{color:var(--accent);font-weight:bold}
+.owned{opacity:.65}
+.bar{height:12px;background:#22303c;border-radius:6px;overflow:hidden}
+.bar div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.log{max-height:140px;overflow:auto;font-size:.82rem;color:var(--muted)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000d;padding:10px 20px;border-radius:20px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;max-width:90vw}
+.toast.show{opacity:1}
+.avatar{font-size:3rem;text-align:center}
+.small{font-size:.82rem;color:var(--muted)}
+.equip-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.equip-list span{background:var(--panel2);padding:4px 10px;border-radius:14px;font-size:.82rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:7px 6px;border-bottom:1px solid #4a6072;text-align:left}
+th{color:var(--accent);font-size:.82rem}
+tr.me{background:#4a607255}
+input[type=text],textarea,select{padding:7px;border-radius:6px;border:none;background:#22303c;color:var(--text);font-size:.9rem}
+textarea{width:100%;height:70px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{background:var(--panel2);border-radius:12px;padding:2px 8px;font-size:.78rem}
+.good{color:#81c784}.bad{color:#e57373}
+</style>
+</head>
+<body>
+<header><div class="inner">
+  <h1>🏗️ 建設クイズ・キャリア ~現場から社長へ~</h1>
+  <div class="stats">
+    <span>👤 <b id="stName"></b></span>
+    <span>🎖️ <b id="stRank"></b></span>
+    <span>Lv <b id="stLv"></b></span>
+    <span>💰 <b id="stMoney"></b>万円</span>
+    <span>🔥 <b id="stCombo"></b></span>
+  </div>
+</div></header>
+<nav id="nav">
+  <button data-tab="quiz" class="active">📝 クイズ</button>
+  <button data-tab="shop">🛒 ショップ</button>
+  <button data-tab="company">🏢 会社</button>
+  <button data-tab="estate">🏘️ 不動産</button>
+  <button data-tab="staff">👥 社員</button>
+  <button data-tab="rank">🏆 ランキング</button>
+  <button data-tab="status">👷 成績</button>
+</nav>
+<main id="main"></main>
+<div class="toast" id="toast"></div>
+
+<!-- 問題データ(同じフォルダに配置) -->
+<script src="questions_exam.js"></script>
+<script src="questions_field.js"></script>
+
+<script>
+/* =========================================================
+ 問題の統合
+ questions_exam.js  → EXAM_Q  (試験対策 400問)
+ questions_field.js → FIELD_Q (現場実践 100問)
+ 形式: {c:分野, d:難易度1-3, q:問題, a:[4択], ans:正解index, e:解説}
+========================================================= */
+const QUESTIONS=[];
+(typeof EXAM_Q!=="undefined"?EXAM_Q:[]).forEach(q=>QUESTIONS.push({...q,t:"exam"}));
+(typeof FIELD_Q!=="undefined"?FIELD_Q:[]).forEach(q=>QUESTIONS.push({...q,t:"field"}));
+QUESTIONS.forEach((q,i)=>q.id=i);
+const EXAM_COUNT=20;
+
+const SHOP=[
+ {id:"helmet1",cat:"装備",ico:"⛑️",nm:"安全ヘルメット",ds:"報酬+2%",pr:20,bonus:{rate:.02}},
+ {id:"vest",cat:"装備",ico:"🦺",nm:"反射ベスト",ds:"報酬+5%",pr:40,bonus:{rate:.05}},
+ {id:"boots",cat:"装備",ico:"🥾",nm:"安全靴",ds:"報酬+5%",pr:60,bonus:{rate:.05}},
+ {id:"harness",cat:"装備",ico:"🪢",nm:"フルハーネス",ds:"報酬+8%",pr:120,bonus:{rate:.08}},
+ {id:"glove",cat:"装備",ico:"🧤",nm:"耐切創手袋",ds:"報酬+3%",pr:30,bonus:{rate:.03}},
+ {id:"level",cat:"道具",ico:"📐",nm:"レーザー水平器",ds:"制限時間+5秒",pr:150,bonus:{time:5}},
+ {id:"tablet",cat:"道具",ico:"📱",nm:"現場用タブレット",ds:"ヒント(2択)が使用可能に",pr:200,bonus:{hint:1}},
+ {id:"book",cat:"道具",ico:"📚",nm:"施工管理テキスト",ds:"不正解のペナルティ-3万円",pr:100,bonus:{penalty:-3}},
+ {id:"ts",cat:"道具",ico:"🔭",nm:"トータルステーション",ds:"制限時間+8秒・報酬+3%",pr:400,bonus:{time:8,rate:.03}},
+ {id:"truck",cat:"車両",ico:"🛻",nm:"軽トラック",ds:"報酬+5%",pr:300,bonus:{rate:.05}},
+ {id:"excavator",cat:"車両",ico:"🚜",nm:"ミニバックホウ",ds:"会社収入+10万円/10分",pr:500,bonus:{income:10}},
+ {id:"drone",cat:"車両",ico:"🛸",nm:"測量ドローン",ds:"報酬+10%・収入+5",pr:700,bonus:{rate:.10,income:5}},
+ {id:"coffee",cat:"消耗品",ico:"☕",nm:"現場コーヒー",ds:"次の5問の報酬+20%",pr:15,consumable:"coffee"},
+ {id:"energy",cat:"消耗品",ico:"🥤",nm:"栄養ドリンク",ds:"1問の制限時間+10秒",pr:10,consumable:"energy"},
+ {id:"shield",cat:"消耗品",ico:"🛡️",nm:"KYシート",ds:"不正解を1回無効化",pr:25,consumable:"shield"}
+];
+const COMPANY_STAGES=[
+ {nm:"個人事業(一人親方)",cost:0,income:3,ico:"👷",cap:1},
+ {nm:"小さな工務店",cost:300,income:10,ico:"🏠",cap:3},
+ {nm:"地域の中堅建設会社",cost:1000,income:30,ico:"🏢",cap:8},
+ {nm:"県内トップ ゼネコン",cost:3000,income:80,ico:"🏙️",cap:20},
+ {nm:"全国区 スーパーゼネコン",cost:10000,income:250,ico:"🌆",cap:50}
+];
+const BUILDINGS=[
+ {id:"office",nm:"事務所",ico:"🏬",cost:200,income:5,ds:"拠点を構える"},
+ {id:"yard",nm:"資材ヤード",ico:"🏗️",cost:400,income:10,ds:"資材を保管し効率アップ"},
+ {id:"lab",nm:"試験室",ico:"🧪",cost:800,income:20,ds:"品質管理で受注増"},
+ {id:"school",nm:"社内研修センター",ico:"🎓",cost:1500,income:35,ds:"獲得XP+20%"},
+ {id:"bim",nm:"BIM/CIMセンター",ico:"💻",cost:3000,income:70,ds:"DXで大型案件を獲得"}
+];
+const ESTATES=[
+ {id:"land1",nm:"空き地(郊外)",ico:"🌾",cost:150,rent:2,ds:"駐車場として貸出"},
+ {id:"apart",nm:"アパート(10戸)",ico:"🏘️",cost:600,rent:9,ds:"安定した家賃収入"},
+ {id:"shop",nm:"ロードサイド店舗",ico:"🏪",cost:1500,rent:25,ds:"テナント収入"},
+ {id:"mansion",nm:"分譲マンション1棟",ico:"🏢",cost:4000,rent:70,ds:"都市型収益物件"},
+ {id:"complex",nm:"複合商業ビル",ico:"🏙️",cost:12000,rent:230,ds:"一等地の大型物件"},
+ {id:"resort",nm:"リゾート開発地",ico:"🏝️",cost:30000,rent:620,ds:"観光地の大規模開発"}
+];
+const STAFF_TYPES=[
+ {id:"worker",nm:"作業員",ico:"👷",cost:50,income:3,wage:1,ds:"現場作業を担当"},
+ {id:"op",nm:"重機オペレーター",ico:"🚜",cost:150,income:9,wage:3,ds:"掘削・転圧を担当"},
+ {id:"surveyor",nm:"測量士",ico:"🔭",cost:250,income:14,wage:5,ds:"測量・出来形管理",skill:"共通工学"},
+ {id:"engineer2",nm:"2級土木施工管理技士",ico:"📘",cost:400,income:25,wage:8,ds:"土工・コンクリ報酬UP",skill:"土工"},
+ {id:"engineer1",nm:"1級土木施工管理技士",ico:"📗",cost:900,income:60,wage:18,ds:"工程・品質・施工計画報酬UP",skill:"施工計画"},
+ {id:"safety",nm:"安全管理者",ico:"🦺",cost:500,income:30,wage:10,ds:"安全管理報酬UP・ペナルティ減",skill:"安全管理"},
+ {id:"architect",nm:"設計技術者",ico:"📐",cost:1200,income:80,wage:25,ds:"設計・積算で受注増"}
+];
+const RANKS=[
+ {lv:1,nm:"見習い"},{lv:3,nm:"新人作業員"},{lv:5,nm:"現場補助"},{lv:8,nm:"施工管理補助"},
+ {lv:12,nm:"2級土木施工管理技士補"},{lv:16,nm:"2級土木施工管理技士"},{lv:20,nm:"1級土木施工管理技士補"},
+ {lv:25,nm:"1級土木施工管理技士"},{lv:30,nm:"現場所長"},{lv:40,nm:"建設マスター"}
+];
+
+/* =========================================================
+ プレイヤーデータ(複数プレイヤー対応)
+========================================================= */
+const DB_KEY="kensetsuQuiz3_db";
+function newPlayer(name){return {name,money:50,xp:0,combo:0,maxCombo:0,total:0,correct:0,items:{},cons:{coffee:0,energy:0,shield:0},coffeeLeft:0,
+  company:{stage:-1,buildings:{},name:"",lastTick:Date.now()},estates:{},staff:{},catStats:{},log:[],wrongIds:[],examBest:0,examCount:0,updated:Date.now()}}
+function loadDB(){try{const d=JSON.parse(localStorage.getItem(DB_KEY));if(d&&d.players)return d}catch(e){}return null}
+let DB=loadDB()||{current:"プレイヤー1",players:{"プレイヤー1":newPlayer("プレイヤー1")},imported:{}};
+function saveDB(){/* サーバー連携する場合はここに送信処理を追加 */localStorage.setItem(DB_KEY,JSON.stringify(DB))}
+let S=DB.players[DB.current];
+function save(){S.updated=Date.now();saveDB()}
+function lvOf(xp){return Math.floor(Math.sqrt(xp/30))+1}
+function rankOf(lv){let r=RANKS[0];for(const x of RANKS)if(lv>=x.lv)r=x;return r.nm}
+function bonus(key){let v=0;for(const id in S.items){const it=SHOP.find(s=>s.id===id);if(it&&it.bonus&&it.bonus[key])v+=it.bonus[key]*S.items[id]}return v}
+function staffCount(id){return S.staff[id]||0}
+function totalStaff(){return Object.values(S.staff).reduce((a,b)=>a+b,0)}
+function staffRateBonus(cat){
+  let v=0;
+  for(const t of STAFF_TYPES){
+    if(t.skill===cat||(t.id==="engineer2"&&cat==="コンクリート")||(t.id==="engineer1"&&["工程管理","施工計画","品質管理"].includes(cat)))v+=0.04*staffCount(t.id)
+  }
+  return Math.min(v,0.5);
+}
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800)}
+function addLog(m){S.log.unshift(new Date().toLocaleTimeString().slice(0,5)+" "+m);S.log=S.log.slice(0,40)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function netWorth(p=S){
+  let w=p.money;
+  if(p.company&&p.company.stage>=0){for(let i=1;i<=p.company.stage;i++)w+=COMPANY_STAGES[i].cost*0.8;for(const b of BUILDINGS)if(p.company.buildings[b.id])w+=b.cost*0.8}
+  for(const e of ESTATES)w+=(p.estates[e.id]||0)*e.cost;
+  for(const t of STAFF_TYPES)w+=(p.staff[t.id]||0)*t.cost*0.3;
+  for(const id in p.items){const it=SHOP.find(s=>s.id===id);if(it)w+=it.pr*0.5*p.items[id]}
+  return Math.round(w);
+}
+function updateStats(){
+  const lv=lvOf(S.xp);
+  document.getElementById("stName").textContent=S.name;
+  document.getElementById("stRank").textContent=rankOf(lv);
+  document.getElementById("stLv").textContent=lv;
+  document.getElementById("stMoney").textContent=Math.floor(S.money).toLocaleString();
+  document.getElementById("stCombo").textContent=S.combo;
+}
+let tab="quiz";
+document.getElementById("nav").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  clearInterval(timerId);tab=b.dataset.tab;
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
+  render();
+});
+function render(){
+  updateStats();
+  ({quiz:renderQuizMenu,shop:renderShop,company:renderCompany,estate:renderEstate,staff:renderStaff,rank:renderRank,status:renderStatus})[tab]();
+}
+
+/* =========================================================
+ クイズ
+========================================================= */
+let quiz=null,timerId=null;
+const CATS=[...new Set(QUESTIONS.map(q=>q.c))];
+let selectedCats=new Set(CATS);
+let mode="normal";
+let typeFilter="all"; // all / exam / field
+
+function renderQuizMenu(){
+  const main=document.getElementById("main");
+  const nEx=QUESTIONS.filter(q=>q.t==="exam").length,nFd=QUESTIONS.filter(q=>q.t==="field").length;
+  if(!QUESTIONS.length){
+    main.innerHTML=`<h2>📝 クイズ</h2><div class="card bad">問題データが読み込まれていません。questions_exam.js / questions_field.js を index.html と同じフォルダに配置してください。</div>`;return;
+  }
+  main.innerHTML=`
+  <h2>📝 クイズに挑戦</h2>
+  <div class="card small">収録:全${QUESTIONS.length}問(<span class="tag ex">試験</span> ${nEx}問 / <span class="tag fd">現場</span> ${nFd}問)<br>
+  試験対策:2級土木施工管理技士 第一次検定(66問出題・45問解答・27問以上で合格)の頻出論点。現場:実務で役立つ法令・施工・仮設・段取りの知識。</div>
+  <div class="card">
+    <div class="cats">
+      <label><input type="radio" name="tf" value="all" ${typeFilter==="all"?"checked":""}>すべて</label>
+      <label><input type="radio" name="tf" value="exam" ${typeFilter==="exam"?"checked":""}>試験対策のみ</label>
+      <label><input type="radio" name="tf" value="field" ${typeFilter==="field"?"checked":""}>現場実践のみ</label>
+    </div>
+    <div class="cats">${CATS.map(c=>`<label><input type="checkbox" value="${esc(c)}" ${selectedCats.has(c)?"checked":""}>${esc(c)}</label>`).join("")}</div>
+    <div class="row small"><button class="btn sub sm" id="allOn">全選択</button><button class="btn sub sm" id="allOff">全解除</button></div>
+    <div class="cats">
+      <label><input type="radio" name="mode" value="normal" ${mode==="normal"?"checked":""}>通常(10問)</label>
+      <label><input type="radio" name="mode" value="timed" ${mode==="timed"?"checked":""}>タイムアタック(各20秒)</label>
+      <label><input type="radio" name="mode" value="exam" ${mode==="exam"?"checked":""}>模擬試験(${EXAM_COUNT}問・60%で合格)</label>
+      <label><input type="radio" name="mode" value="review" ${mode==="review"?"checked":""}>復習(間違えた問題:${S.wrongIds.length}問)</label>
+    </div>
+    <button class="btn" id="startQuiz">開始</button>
+  </div>
+  <div class="card small">消耗品: ☕${S.coffeeLeft}問分 🥤${S.cons.energy} 🛡️${S.cons.shield} / 正答率 ${S.total?Math.round(S.correct/S.total*100):0}%(${S.correct}/${S.total})</div>`;
+  main.querySelectorAll(".cats input[type=checkbox]").forEach(cb=>cb.onchange=()=>{cb.checked?selectedCats.add(cb.value):selectedCats.delete(cb.value)});
+  main.querySelectorAll("input[name=mode]").forEach(r=>r.onchange=()=>mode=r.value);
+  main.querySelectorAll("input[name=tf]").forEach(r=>r.onchange=()=>typeFilter=r.value);
+  document.getElementById("allOn").onclick=()=>{selectedCats=new Set(CATS);renderQuizMenu()};
+  document.getElementById("allOff").onclick=()=>{selectedCats=new Set();renderQuizMenu()};
+  document.getElementById("startQuiz").onclick=startQuiz;
+}
+function startQuiz(){
+  let pool=QUESTIONS.filter(q=>selectedCats.has(q.c));
+  if(typeFilter!=="all")pool=pool.filter(q=>q.t===typeFilter);
+  if(mode==="review")pool=pool.filter(q=>S.wrongIds.includes(q.id));
+  if(!pool.length){toast(mode==="review"?"復習する問題がありません":"対象の問題がありません");return}
+  pool=[...pool].sort(()=>Math.random()-.5);
+  const n=mode==="exam"?EXAM_COUNT:10;
+  quiz={list:pool.slice(0,n),idx:0,gain:0,right:0,answered:false,hintUsed:false};
+  showQuestion();
+}
+function showQuestion(){
+  clearInterval(timerId);
+  const q=quiz.list[quiz.idx];quiz.answered=false;quiz.hintUsed=false;
+  const order=[0,1,2,3].sort(()=>Math.random()-.5);
+  const main=document.getElementById("main");
+  const stars="★".repeat(q.d)+"☆".repeat(3-q.d);
+  main.innerHTML=`
+  <div class="q-head"><span>${quiz.idx+1} / ${quiz.list.length}問目 ・ ${esc(q.c)}${q.t==="exam"?'<span class="tag ex">試験</span>':'<span class="tag fd">現場</span>'}</span><span>難易度 ${stars}</span></div>
+  <div class="timer"><div id="tbar"></div></div>
+  <div class="card"><div class="q-text">${esc(q.q)}</div>
+  <div id="choices">${order.map((oi,k)=>`<button class="choice" data-i="${oi}">${["⑴","⑵","⑶","⑷"][k]} ${esc(q.a[oi])}</button>`).join("")}</div>
+  <div class="row" style="margin-top:6px">
+    ${bonus("hint")>0&&mode!=="exam"?`<button class="btn sub sm" id="hintBtn">📱 ヒント(2択)</button>`:""}
+    ${S.cons.energy>0?`<button class="btn sub sm" id="energyBtn">🥤 ドリンク(+10秒)</button>`:""}
+  </div><div id="result"></div></div>`;
+  document.getElementById("choices").onclick=e=>{const b=e.target.closest(".choice");if(b&&!quiz.answered)answer(+b.dataset.i)};
+  const hb=document.getElementById("hintBtn");if(hb)hb.onclick=useHint;
+  const eb=document.getElementById("energyBtn");if(eb)eb.onclick=()=>{S.cons.energy--;quiz.timeLeft+=10;quiz.timeMax+=10;save();eb.remove();toast("制限時間+10秒")};
+  const base=mode==="timed"?20:(mode==="exam"?60:30);
+  quiz.timeMax=base+bonus("time");quiz.timeLeft=quiz.timeMax;
+  timerId=setInterval(()=>{
+    quiz.timeLeft-=0.1;
+    const bar=document.getElementById("tbar");if(bar)bar.style.width=Math.max(0,quiz.timeLeft/quiz.timeMax*100)+"%";
+    if(quiz.timeLeft<=0){clearInterval(timerId);if(!quiz.answered)answer(-1)}
+  },100);
+}
+function useHint(){
+  const q=quiz.list[quiz.idx];if(quiz.hintUsed)return;quiz.hintUsed=true;
+  [0,1,2,3].filter(i=>i!==q.ans).sort(()=>Math.random()-.5).slice(0,2).forEach(i=>{const b=document.querySelector(`.choice[data-i="${i}"]`);b.disabled=true;b.style.opacity=.3});
+  document.getElementById("hintBtn").remove();
+}
+function answer(i){
+  quiz.answered=true;clearInterval(timerId);
+  const q=quiz.list[quiz.idx];const ok=i===q.ans;
+  document.querySelectorAll(".choice").forEach(b=>{
+    b.disabled=true;
+    if(+b.dataset.i===q.ans)b.classList.add("correct");
+    else if(+b.dataset.i===i)b.classList.add("wrong");
+  });
+  S.total++;S.catStats[q.c]=S.catStats[q.c]||{t:0,c:0};S.catStats[q.c].t++;
+  let msg="";
+  if(ok){
+    S.correct++;S.catStats[q.c].c++;S.combo++;S.maxCombo=Math.max(S.maxCombo,S.combo);quiz.right++;
+    const base=10*q.d;
+    let rate=1+bonus("rate")+staffRateBonus(q.c)+Math.min(S.combo*0.02,0.5);
+    if(S.coffeeLeft>0){rate+=0.2;S.coffeeLeft--}
+    if(mode==="timed"&&quiz.timeLeft>quiz.timeMax/2)rate+=0.2;
+    const gain=Math.round(base*rate);
+    const xpGain=Math.round(10*q.d*(S.company.buildings&&S.company.buildings.school?1.2:1));
+    const before=lvOf(S.xp);
+    S.money+=gain;S.xp+=xpGain;quiz.gain+=gain;
+    S.wrongIds=S.wrongIds.filter(x=>x!==q.id);
+    const after=lvOf(S.xp);
+    msg=`<b class="good">✅ 正解!</b> +${gain}万円 / +${xpGain}XP(コンボ${S.combo})`;
+    if(after>before){const bn=after*5;S.money+=bn;msg+=`<br>🎉 レベルアップ! Lv${after}(${rankOf(after)}) 昇給+${bn}万円`}
+  }else{
+    if(S.cons.shield>0){S.cons.shield--;msg=`<b style="color:#ffd54f">🛡️ KYシートで不正解を無効化!</b>(コンボ維持)`}
+    else{
+      S.combo=0;
+      const pen=Math.max(0,5+bonus("penalty")-(staffCount("safety")?2:0));
+      S.money=Math.max(0,S.money-pen);
+      msg=`<b class="bad">${i<0?"⏰ 時間切れ…":"❌ 不正解…"}</b> -${pen}万円(手直し費用)`;
+    }
+    if(!S.wrongIds.includes(q.id))S.wrongIds.push(q.id);
+  }
+  addLog(`${q.c}:${ok?"正解":"不正解"}`);
+  save();updateStats();
+  const last=quiz.idx>=quiz.list.length-1;
+  document.getElementById("result").innerHTML=`
+   <div class="explain">${msg}<br><br>💡 <b>解説</b>:${esc(q.e)}</div>
+   <div style="margin-top:12px"><button class="btn" id="nextBtn">${last?"結果を見る":"次の問題へ"}</button></div>`;
+  document.getElementById("nextBtn").onclick=()=>{last?showSummary():(quiz.idx++,showQuestion())};
+}
+function showSummary(){
+  const main=document.getElementById("main");
+  const n=quiz.list.length,ratio=quiz.right/n;
+  let extra="";
+  if(quiz.right===n){S.money+=50;extra=`<p>🎊 全問正解ボーナス +50万円!</p>`}
+  if(mode==="exam"){
+    S.examCount++;const pct=Math.round(ratio*100);if(pct>S.examBest)S.examBest=pct;
+    if(ratio>=0.6){S.money+=100;extra+=`<p class="good">🎓 模擬試験 合格(60%以上)! +100万円</p>`}
+    else extra+=`<p class="bad">模擬試験 不合格。60%以上が目標です。</p>`;
+  }
+  save();updateStats();
+  main.innerHTML=`<h2>🏁 結果発表</h2>
+  <div class="card"><p style="font-size:1.2rem">${quiz.right} / ${n} 問正解(${Math.round(ratio*100)}%)</p>
+  <p>獲得報酬:<b style="color:var(--accent)">${quiz.gain}万円</b></p>${extra}
+  <p class="small" style="margin-top:8px">${ratio>=.8?"素晴らしい!現場のエースです。":ratio>=.6?"合格ライン到達。さらに精度を上げよう。":"間違えた問題は『復習』モードで再挑戦!"}</p>
+  <div class="row" style="margin-top:12px"><button class="btn" id="again">もう一度</button><button class="btn sub" id="toRank">ランキングへ</button></div></div>`;
+  document.getElementById("again").onclick=renderQuizMenu;
+  document.getElementById("toRank").onclick=()=>document.querySelector('[data-tab="rank"]').click();
+}
+
+/* ---------- ショップ ---------- */
+function renderShop(){
+  const main=document.getElementById("main");
+  const cats=[...new Set(SHOP.map(s=>s.cat))];
+  main.innerHTML=`<h2>🛒 建設用品ショップ</h2><p class="small">所持金:${Math.floor(S.money)}万円</p>
+  ${cats.map(c=>`<h3>${c}</h3><div class="grid">${SHOP.filter(s=>s.cat===c).map(it=>{
+    const isCons=!!it.consumable;const owned=!isCons&&(S.items[it.id]||0)>0;
+    return `<div class="item ${owned?"owned":""}"><div class="ico">${it.ico}</div><div class="nm">${it.nm}${isCons?`(所持${it.consumable==="coffee"?S.coffeeLeft+"問分":S.cons[it.consumable]})`:""}</div><div class="ds">${it.ds}</div><div class="pr">${it.pr}万円</div>
+    <button class="btn" data-buy="${it.id}" ${owned||S.money<it.pr?"disabled":""}>${owned?"購入済み":"購入"}</button></div>`}).join("")}</div>`).join("")}`;
+  main.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buy(b.dataset.buy));
+}
+function buy(id){
+  const it=SHOP.find(s=>s.id===id);if(S.money<it.pr)return;
+  S.money-=it.pr;
+  if(it.consumable){if(it.consumable==="coffee")S.coffeeLeft+=5;else S.cons[it.consumable]++}
+  else S.items[id]=(S.items[id]||0)+1;
+  addLog(`${it.nm}を購入`);save();toast(`${it.nm}を購入`);render();
+}
+
+/* ---------- 収入計算 ---------- */
+function companyIncome(){
+  const c=S.company;if(c.stage<0)return 0;
+  let inc=COMPANY_STAGES[c.stage].income;
+  for(const b of BUILDINGS)if(c.buildings[b.id])inc+=b.income;
+  inc+=bonus("income");
+  for(const t of STAFF_TYPES)inc+=t.income*staffCount(t.id);
+  return inc;
+}
+function wageTotal(){let w=0;for(const t of STAFF_TYPES)w+=t.wage*staffCount(t.id);return w}
+function rentTotal(){let r=0;for(const e of ESTATES)r+=e.rent*(S.estates[e.id]||0);return r}
+function netIncome(){return companyIncome()-wageTotal()+rentTotal()}
+function staffCap(){const c=S.company;return c.stage<0?0:COMPANY_STAGES[c.stage].cap}
+function collectIncome(){
+  const c=S.company;const now=Date.now();
+  if(!c.lastTick)c.lastTick=now;
+  const mins=Math.floor((now-c.lastTick)/60000);
+  if(mins<10)return 0;
+  const terms=Math.min(Math.floor(mins/10),120);
+  const gain=Math.round(netIncome()*terms);
+  c.lastTick+=Math.floor(mins/10)*10*60000;
+  S.money=Math.max(0,S.money+gain);save();return gain;
+}
+
+/* ---------- 会社 ---------- */
+function renderCompany(){
+  const main=document.getElementById("main");const c=S.company;
+  const got=collectIncome();updateStats();
+  if(c.stage<0){
+    main.innerHTML=`<h2>🏢 会社経営</h2><div class="card"><p>独立して会社を設立しよう。設立費用は<b>100万円</b>。</p>
+    <p class="small" style="margin:8px 0">社名:<input type="text" id="cname" maxlength="16" placeholder="例:○○建設"></p>
+    <button class="btn" id="found" ${S.money<100?"disabled":""}>会社を設立(100万円)</button></div>
+    <p class="small">会社・不動産・社員は時間経過で自動的に収益を生みます(10分ごとに入金、最大20時間分まで貯まります)。</p>`;
+    document.getElementById("found").onclick=()=>{
+      if(S.money<100)return;S.money-=100;c.stage=0;c.name=document.getElementById("cname").value||"名無し建設";c.lastTick=Date.now();
+      addLog(`会社「${c.name}」を設立`);save();toast("会社を設立しました");render();
+    };return;
+  }
+  const st=COMPANY_STAGES[c.stage],next=COMPANY_STAGES[c.stage+1];
+  main.innerHTML=`<h2>🏢 ${esc(c.name||"会社")}</h2>
+  ${got?`<div class="card" style="border:2px solid var(--accent)">💰 不在中の収益 ${got>0?"+":""}${got}万円 を受け取りました</div>`:""}
+  <div class="card"><div class="avatar">${st.ico}</div><p style="text-align:center;font-size:1.1rem;margin:6px 0">${st.nm}</p>
+  <p style="text-align:center" class="small">会社収入 ${companyIncome()} − 給与 ${wageTotal()} + 賃料 ${rentTotal()} = 純収益 <b style="color:var(--accent)">${netIncome()}万円</b>/10分</p>
+  <p style="text-align:center" class="small">社員 ${totalStaff()} / ${staffCap()}名</p>
+  ${next?`<div style="margin-top:10px"><div class="small">次の規模:${next.nm}(${next.cost}万円)</div><div class="bar"><div style="width:${Math.min(100,S.money/next.cost*100)}%"></div></div>
+  <button class="btn" id="upg" style="margin-top:8px" ${S.money<next.cost?"disabled":""}>会社を拡大</button></div>`:`<p style="text-align:center;margin-top:10px">🏆 最大規模に到達</p>`}
+  <div style="text-align:center;margin-top:10px"><button class="btn sub" id="collectBtn">💴 収益を確認</button></div></div>
+  <h3>施設の建設</h3><div class="grid">${BUILDINGS.map(b=>{
+    const has=c.buildings[b.id];
+    return `<div class="item ${has?"owned":""}"><div class="ico">${b.ico}</div><div class="nm">${b.nm}</div><div class="ds">${b.ds}<br>収益 +${b.income}万円/10分</div><div class="pr">${b.cost}万円</div>
+    <button class="btn" data-bld="${b.id}" ${has||S.money<b.cost?"disabled":""}>${has?"建設済み":"建設"}</button></div>`}).join("")}</div>`;
+  const up=document.getElementById("upg");
+  if(up)up.onclick=()=>{S.money-=next.cost;c.stage++;addLog(`会社が「${next.nm}」に成長`);save();toast("会社が成長しました");render()};
+  main.querySelectorAll("[data-bld]").forEach(b=>b.onclick=()=>{
+    const bd=BUILDINGS.find(x=>x.id===b.dataset.bld);if(S.money<bd.cost)return;
+    S.money-=bd.cost;c.buildings[bd.id]=1;addLog(`${bd.nm}を建設`);save();toast(`${bd.nm}を建設`);render();
+  });
+  document.getElementById("collectBtn").onclick=()=>{const g=collectIncome();toast(g?`${g>0?"+":""}${g}万円`:"まだ収益は貯まっていません(10分単位)");render()};
+}
+
+/* ---------- 不動産 ---------- */
+function marketFactor(){
+  const d=Math.floor(Date.now()/86400000);
+  return id=>{let h=0;const s=id+d;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return 0.85+((h%31)/100)}
+}
+function renderEstate(){
+  const main=document.getElementById("main");
+  const got=collectIncome();updateStats();
+  const mf=marketFactor();
+  main.innerHTML=`<h2>🏘️ 不動産</h2>
+  ${got?`<div class="card" style="border:2px solid var(--accent)">💰 収益 ${got>0?"+":""}${got}万円 を受け取りました</div>`:""}
+  <div class="card small">購入すると<b>10分ごとに賃料収入</b>が入ります。相場は日ごとに変動(±15%)。安い日に買って高い日に売ると売却益が出ます。<br>
+  賃料合計:<b style="color:var(--accent)">${rentTotal()}万円/10分</b></div>
+  <div class="grid">${ESTATES.map(e=>{
+    const f=mf(e.id);const price=Math.round(e.cost*f);const own=S.estates[e.id]||0;const sell=Math.round(e.cost*f*0.95);
+    return `<div class="item"><div class="ico">${e.ico}</div><div class="nm">${e.nm}</div><div class="ds">${e.ds}<br>賃料 +${e.rent}万円/10分</div>
+    <div class="small">本日の相場 <b class="${f<1?"good":"bad"}">${Math.round(f*100)}%</b> / 所有 ${own}件</div>
+    <div class="pr">購入 ${price.toLocaleString()}万円</div>
+    <div class="row"><button class="btn sm" data-buy="${e.id}" data-price="${price}" ${S.money<price?"disabled":""}>購入</button>
+    <button class="btn sub sm" data-sell="${e.id}" data-price="${sell}" ${own?"":"disabled"}>売却 ${sell.toLocaleString()}</button></div></div>`}).join("")}</div>`;
+  main.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{
+    const p=+b.dataset.price;if(S.money<p)return;S.money-=p;S.estates[b.dataset.buy]=(S.estates[b.dataset.buy]||0)+1;
+    const e=ESTATES.find(x=>x.id===b.dataset.buy);addLog(`${e.nm}を購入`);save();toast(`${e.nm}を購入`);render();
+  });
+  main.querySelectorAll("[data-sell]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.sell;if(!S.estates[id])return;S.money+=+b.dataset.price;S.estates[id]--;
+    const e=ESTATES.find(x=>x.id===id);addLog(`${e.nm}を売却`);save();toast(`${e.nm}を売却`);render();
+  });
+}
+
+/* ---------- 社員 ---------- */
+function renderStaff(){
+  const main=document.getElementById("main");
+  const got=collectIncome();updateStats();
+  if(S.company.stage<0){main.innerHTML=`<h2>👥 社員</h2><div class="card">社員を雇用するには、先に<b>会社を設立</b>してください(会社タブ)。</div>`;return}
+  main.innerHTML=`<h2>👥 社員の雇用</h2>
+  ${got?`<div class="card" style="border:2px solid var(--accent)">💰 収益 ${got>0?"+":""}${got}万円 を受け取りました</div>`:""}
+  <div class="card small">社員は<b>会社収入を増やし</b>、特技分野のクイズ報酬もアップ。ただし<b>給与</b>(10分ごと)が差し引かれます。<br>
+  社員数 ${totalStaff()} / ${staffCap()}名 ・ 給与合計 ${wageTotal()}万円/10分 ・ 純収益 ${netIncome()}万円/10分</div>
+  <div class="grid">${STAFF_TYPES.map(t=>{
+    const n=staffCount(t.id);const full=totalStaff()>=staffCap();
+    return `<div class="item"><div class="ico">${t.ico}</div><div class="nm">${t.nm}(${n}名)</div><div class="ds">${t.ds}${t.skill?`<br>特技:${t.skill}(報酬+4%/名)`:""}<br>収入 +${t.income} / 給与 −${t.wage}(万円/10分)</div>
+    <div class="pr">採用費 ${t.cost}万円</div>
+    <div class="row"><button class="btn sm" data-hire="${t.id}" ${S.money<t.cost||full?"disabled":""}>雇用</button>
+    <button class="btn sub sm" data-fire="${t.id}" ${n?"":"disabled"}>解雇</button></div></div>`}).join("")}</div>
+  ${totalStaff()>=staffCap()?'<p class="small" style="margin-top:8px">⚠️ 定員です。会社を拡大すると定員が増えます。</p>':""}`;
+  main.querySelectorAll("[data-hire]").forEach(b=>b.onclick=()=>{
+    const t=STAFF_TYPES.find(x=>x.id===b.dataset.hire);if(S.money<t.cost||totalStaff()>=staffCap())return;
+    S.money-=t.cost;S.staff[t.id]=(S.staff[t.id]||0)+1;addLog(`${t.nm}を雇用`);save();toast(`${t.nm}を雇用`);render();
+  });
+  main.querySelectorAll("[data-fire]").forEach(b=>b.onclick=()=>{
+    const t=STAFF_TYPES.find(x=>x.id===b.dataset.fire);if(!S.staff[t.id])return;
+    S.staff[t.id]--;addLog(`${t.nm}を解雇`);save();toast("解雇しました");render();
+  });
+}
+
+/* ---------- ランキング ---------- */
+function snapshot(p){
+  const lv=lvOf(p.xp);
+  return {name:p.name,lv,rank:rankOf(lv),worth:netWorth(p),acc:p.total?Math.round(p.correct/p.total*100):0,total:p.total,maxCombo:p.maxCombo,examBest:p.examBest||0,t:p.updated||Date.now()};
+}
+function allEntries(){
+  const list=[];
+  for(const k in DB.players)list.push({...snapshot(DB.players[k]),src:"local",key:k});
+  for(const k in DB.imported)list.push({...DB.imported[k],src:"import",key:k});
+  return list;
+}
+let rankKey="worth";
+function renderRank(){
+  const main=document.getElementById("main");
+  const names=Object.keys(DB.players);
+  main.innerHTML=`<h2>🏆 ランキング</h2>
+  <div class="card"><h3 style="margin-top:0">👤 プレイヤー切り替え</h3>
+  <div class="row"><select id="plSel">${names.map(n=>`<option ${n===DB.current?"selected":""}>${esc(n)}</option>`).join("")}</select>
+  <button class="btn sub sm" id="plSwitch">切り替え</button>
+  <input type="text" id="plNew" maxlength="12" placeholder="新規プレイヤー名"><button class="btn sm" id="plAdd">追加</button></div></div>
+  <div class="card"><div class="row"><span class="small">並び替え:</span>
+  <select id="rkSel"><option value="worth" ${rankKey==="worth"?"selected":""}>総資産</option><option value="lv" ${rankKey==="lv"?"selected":""}>レベル</option><option value="acc" ${rankKey==="acc"?"selected":""}>正答率</option><option value="examBest" ${rankKey==="examBest"?"selected":""}>模擬試験ベスト</option><option value="maxCombo" ${rankKey==="maxCombo"?"selected":""}>最大連続正解</option></select></div>
+  <table><tr><th>順位</th><th>名前</th><th>称号</th><th>Lv</th><th>総資産</th><th>正答率</th><th>模試</th><th></th></tr>
+  ${allEntries().sort((a,b)=>b[rankKey]-a[rankKey]).map((e,i)=>`<tr class="${e.src==="local"&&e.key===DB.current?"me":""}">
+    <td>${i===0?"🥇":i===1?"🥈":i===2?"🥉":i+1}</td><td>${esc(e.name)} ${e.src==="import"?'<span class="pill">取込</span>':""}</td><td>${esc(e.rank)}</td><td>${e.lv}</td><td>${e.worth.toLocaleString()}</td><td>${e.acc}%</td><td>${e.examBest}%</td>
+    <td>${e.src==="import"?`<button class="btn sub sm" data-del="${esc(e.key)}">削除</button>`:""}</td></tr>`).join("")}</table></div>
+  <div class="card"><h3 style="margin-top:0">🔗 仲間と共有(共有コード方式)</h3>
+  <p class="small">自分のコードを仲間に送り、仲間のコードを貼り付けて取り込むと表示されます。</p>
+  <textarea id="myCode" readonly>${makeCode()}</textarea>
+  <div class="row" style="margin:6px 0"><button class="btn sm" id="copyCode">コピー</button></div>
+  <textarea id="inCode" placeholder="KQ1:...."></textarea>
+  <div class="row" style="margin-top:6px"><button class="btn sm" id="impCode">取り込む</button></div></div>`;
+  document.getElementById("rkSel").onchange=e=>{rankKey=e.target.value;renderRank()};
+  document.getElementById("plSwitch").onclick=()=>{DB.current=document.getElementById("plSel").value;S=DB.players[DB.current];saveDB();toast(`${DB.current}に切り替え`);render()};
+  document.getElementById("plAdd").onclick=()=>{
+    const n=document.getElementById("plNew").value.trim();if(!n)return toast("名前を入力してください");
+    if(DB.players[n])return toast("同名のプレイヤーが存在します");
+    DB.players[n]=newPlayer(n);DB.current=n;S=DB.players[n];saveDB();toast(`${n}を追加`);render();
+  };
+  document.getElementById("copyCode").onclick=()=>{const t=document.getElementById("myCode");t.select();try{document.execCommand("copy");toast("コピーしました")}catch(e){toast("手動でコピーしてください")}};
+  document.getElementById("impCode").onclick=importCode;
+  main.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{delete DB.imported[b.dataset.del];saveDB();renderRank()});
+}
+function makeCode(){return "KQ1:"+btoa(unescape(encodeURIComponent(JSON.stringify(snapshot(S)))))}
+function importCode(){
+  const v=document.getElementById("inCode").value.trim();
+  try{
+    if(!v.startsWith("KQ1:"))throw 0;
+    const o=JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));
+    if(typeof o.name!=="string"||typeof o.worth!=="number")throw 0;
+    const clean={name:String(o.name).slice(0,12),lv:+o.lv||1,rank:String(o.rank||"").slice(0,20),worth:+o.worth||0,acc:+o.acc||0,total:+o.total||0,maxCombo:+o.maxCombo||0,examBest:+o.examBest||0,t:+o.t||Date.now()};
+    DB.imported[clean.name]=clean;saveDB();toast(`${clean.name}さんを取り込みました`);renderRank();
+  }catch(e){toast("コードが正しくありません")}
+}
+
+/* ---------- 成績 ---------- */
+function renderStatus(){
+  const main=document.getElementById("main");
+  const got=collectIncome();updateStats();
+  const lv=lvOf(S.xp);const cur=Math.pow(lv-1,2)*30,nxt=Math.pow(lv,2)*30;
+  const equips=Object.keys(S.items).map(id=>SHOP.find(s=>s.id===id)).filter(Boolean);
+  const weak=CATS.map(c=>{const s=S.catStats[c]||{t:0,c:0};return {c,t:s.t,p:s.t?Math.round(s.c/s.t*100):0}}).filter(x=>x.t>=3).sort((a,b)=>a.p-b.p).slice(0,3);
+  main.innerHTML=`<h2>👷 成績・ステータス</h2>
+  <div class="card"><div class="avatar">${equips.some(e=>e.id==="helmet1")?"👷":"🧑"}</div>
+  <p style="text-align:center;font-size:1.1rem">${esc(S.name)} / ${rankOf(lv)}(Lv${lv})</p>
+  <p style="text-align:center" class="small">総資産 ${netWorth().toLocaleString()}万円</p>
+  <div class="small" style="margin-top:8px">次のレベルまで ${nxt-S.xp}XP</div>
+  <div class="bar"><div style="width:${(S.xp-cur)/(nxt-cur)*100}%"></div></div>
+  <div class="equip-list">${equips.length?equips.map(e=>`<span>${e.ico} ${e.nm}</span>`).join(""):"<span>装備なし</span>"}</div>
+  <p class="small" style="margin-top:8px">報酬ボーナス +${Math.round(bonus("rate")*100)}% / 制限時間 +${bonus("time")}秒</p></div>
+  ${weak.length?`<div class="card"><h3 style="margin-top:0">⚠️ 苦手分野</h3>${weak.map(w=>`<span class="pill">${esc(w.c)} ${w.p}%</span> `).join("")}</div>`:""}
+  <div class="card"><h3 style="margin-top:0">📊 分野別 正答率</h3>
+  ${CATS.map(c=>{const s=S.catStats[c]||{t:0,c:0};const p=s.t?Math.round(s.c/s.t*100):0;
+    return `<div style="margin-bottom:8px"><div class="small">${esc(c)}:${p}%(${s.c}/${s.t})</div><div class="bar"><div style="width:${p}%"></div></div></div>`}).join("")}</div>
+  <div class="card"><p>最大連続正解:${S.maxCombo} / 累計回答:${S.total}問 / 模擬試験 ${S.examCount||0}回(ベスト${S.examBest||0}%)</p>
+  <h3>📜 履歴</h3><div class="log">${S.log.map(l=>`<div>${esc(l)}</div>`).join("")||"まだ履歴がありません"}</div>
+  <div style="margin-top:12px"><button class="btn sub sm" id="reset">このプレイヤーのデータをリセット</button></div></div>`;
+  document.getElementById("reset").onclick=()=>{if(confirm(`${S.name}のデータを削除します。よろしいですか?`)){DB.players[DB.current]=newPlayer(S.name);S=DB.players[DB.current];saveDB();render()}};
+}
+render();
+</script>
+</body>
+</html>
