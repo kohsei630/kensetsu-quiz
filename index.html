@@ -63,6 +63,15 @@ textarea{width:100%;height:70px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pill{background:var(--panel2);border-radius:12px;padding:2px 8px;font-size:.78rem}
 .good{color:#81c784}.bad{color:#e57373}
+/* 解説の強調表示 */
+.explain.ng{border-left-color:var(--ng);background:#3a2326;font-size:1rem}
+.explain.ok{border-left-color:var(--ok)}
+.ans-box{margin:8px 0;padding:8px 10px;background:#22303c;border-radius:6px;font-size:.95rem}
+@keyframes pop{0%{transform:scale(.97);opacity:0}100%{transform:scale(1);opacity:1}}
+.explain{animation:pop .25s ease-out}
+/* データ引き継ぎ */
+.xfer textarea{height:110px;font-size:.75rem;word-break:break-all}
+.xfer .warn{background:#3a3220;border-left:4px solid var(--accent);padding:8px 10px;border-radius:6px;font-size:.85rem;margin:8px 0;line-height:1.6}
 </style>
 </head>
 <body>
@@ -95,8 +104,8 @@ textarea{width:100%;height:70px}
 <script>
 /* =========================================================
  問題の統合
- questions_exam.js  → EXAM_Q  (試験対策 400問)
- questions_field.js → FIELD_Q (現場実践 100問)
+ questions_exam.js  → EXAM_Q  (試験対策)
+ questions_field.js → FIELD_Q (現場実践)
  形式: {c:分野, d:難易度1-3, q:問題, a:[4択], ans:正解index, e:解説}
 ========================================================= */
 const QUESTIONS=[];
@@ -263,13 +272,14 @@ function startQuiz(){
   if(!pool.length){toast(mode==="review"?"復習する問題がありません":"対象の問題がありません");return}
   pool=[...pool].sort(()=>Math.random()-.5);
   const n=mode==="exam"?EXAM_COUNT:10;
-  quiz={list:pool.slice(0,n),idx:0,gain:0,right:0,answered:false,hintUsed:false};
+  quiz={list:pool.slice(0,n),idx:0,gain:0,right:0,answered:false,hintUsed:false,order:[0,1,2,3]};
   showQuestion();
 }
 function showQuestion(){
   clearInterval(timerId);
   const q=quiz.list[quiz.idx];quiz.answered=false;quiz.hintUsed=false;
   const order=[0,1,2,3].sort(()=>Math.random()-.5);
+  quiz.order=order;
   const main=document.getElementById("main");
   const stars="★".repeat(q.d)+"☆".repeat(3-q.d);
   main.innerHTML=`
@@ -334,9 +344,15 @@ function answer(i){
   addLog(`${q.c}:${ok?"正解":"不正解"}`);
   save();updateStats();
   const last=quiz.idx>=quiz.list.length-1;
+  const correctText=["⑴","⑵","⑶","⑷"][quiz.order.indexOf(q.ans)]+" "+q.a[q.ans];
   document.getElementById("result").innerHTML=`
-   <div class="explain">${msg}<br><br>💡 <b>解説</b>:${esc(q.e)}</div>
+   <div class="explain ${ok?"ok":"ng"}" id="explainBox">
+     ${msg}
+     <div class="ans-box">✔ 正解:<b>${esc(correctText)}</b></div>
+     <div>💡 <b>${ok?"解説":"なぜ違う?解説を確認しましょう"}</b><br>${esc(q.e)}</div>
+   </div>
    <div style="margin-top:12px"><button class="btn" id="nextBtn">${last?"結果を見る":"次の問題へ"}</button></div>`;
+  document.getElementById("explainBox").scrollIntoView({behavior:"smooth",block:"center"});
   document.getElementById("nextBtn").onclick=()=>{last?showSummary():(quiz.idx++,showQuestion())};
 }
 function showSummary(){
@@ -570,9 +586,97 @@ function renderStatus(){
     return `<div style="margin-bottom:8px"><div class="small">${esc(c)}:${p}%(${s.c}/${s.t})</div><div class="bar"><div style="width:${p}%"></div></div></div>`}).join("")}</div>
   <div class="card"><p>最大連続正解:${S.maxCombo} / 累計回答:${S.total}問 / 模擬試験 ${S.examCount||0}回(ベスト${S.examBest||0}%)</p>
   <h3>📜 履歴</h3><div class="log">${S.log.map(l=>`<div>${esc(l)}</div>`).join("")||"まだ履歴がありません"}</div>
-  <div style="margin-top:12px"><button class="btn sub sm" id="reset">このプレイヤーのデータをリセット</button></div></div>`;
+  <div style="margin-top:12px"><button class="btn sub sm" id="reset">このプレイヤーのデータをリセット</button></div></div>
+  <div class="card xfer">
+    <h3 style="margin-top:0">💾 データの引き継ぎ・バックアップ</h3>
+    <div class="warn">⚠️ ブラウザの履歴・キャッシュを消すと、進捗データも消えます。<b>定期的にコードを保存</b>しておくと安心です。</div>
+    <p class="small">① 引き継ぎコードを書き出す(全プレイヤー分)</p>
+    <textarea id="xferOut" readonly placeholder="「コードを作成」を押すとここに表示されます"></textarea>
+    <div class="row" style="margin:6px 0">
+      <button class="btn sm" id="xferMake">コードを作成</button>
+      <button class="btn sub sm" id="xferCopy">コピー</button>
+      <button class="btn sub sm" id="xferFile">ファイルに保存</button>
+    </div>
+    <p class="small" style="margin-top:12px">② 引き継ぎコードから復元する</p>
+    <textarea id="xferIn" placeholder="KQSAVE1:...(コードをここに貼り付け)"></textarea>
+    <div class="row" style="margin:6px 0">
+      <label class="small"><input type="radio" name="xferMode" value="replace" checked> 今のデータを上書き</label>
+      <label class="small"><input type="radio" name="xferMode" value="merge"> 今のデータを残して追加</label>
+    </div>
+    <div class="row">
+      <button class="btn sm" id="xferRestore">復元する</button>
+      <label class="btn sub sm" style="cursor:pointer">ファイルから読み込み<input type="file" id="xferFileIn" accept=".txt" style="display:none"></label>
+    </div>
+  </div>`;
   document.getElementById("reset").onclick=()=>{if(confirm(`${S.name}のデータを削除します。よろしいですか?`)){DB.players[DB.current]=newPlayer(S.name);S=DB.players[DB.current];saveDB();render()}};
+  document.getElementById("xferMake").onclick=()=>{document.getElementById("xferOut").value=makeSaveCode();toast("コードを作成しました")};
+  document.getElementById("xferCopy").onclick=()=>{
+    const t=document.getElementById("xferOut");if(!t.value)t.value=makeSaveCode();
+    t.select();try{document.execCommand("copy");toast("コピーしました")}catch(e){toast("手動でコピーしてください")}
+  };
+  document.getElementById("xferFile").onclick=downloadSaveCode;
+  document.getElementById("xferRestore").onclick=()=>restoreSaveCode(document.getElementById("xferIn").value);
+  document.getElementById("xferFileIn").onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();r.onload=()=>{document.getElementById("xferIn").value=String(r.result).trim();toast("ファイルを読み込みました。「復元する」を押してください")};
+    r.readAsText(f);
+  };
 }
+
+/* ---------- データ引き継ぎ(コード方式) ---------- */
+function makeSaveCode(){
+  const data={v:1,t:Date.now(),current:DB.current,players:DB.players,imported:DB.imported};
+  return "KQSAVE1:"+btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+}
+function downloadSaveCode(){
+  const code=makeSaveCode();
+  const d=new Date();
+  const stamp=d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2);
+  const blob=new Blob([code],{type:"text/plain"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="kensetsu-quiz-save-"+stamp+".txt";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast("ファイルを保存しました");
+}
+function restoreSaveCode(raw){
+  const v=String(raw||"").trim();
+  if(!v.startsWith("KQSAVE1:"))return toast("コードが正しくありません(KQSAVE1: で始まる文字列を貼り付けてください)");
+  let o;
+  try{o=JSON.parse(decodeURIComponent(escape(atob(v.slice(8)))))}catch(e){return toast("コードを読み取れませんでした。途中で切れていないか確認してください")}
+  if(!o||typeof o.players!=="object"||!Object.keys(o.players).length)return toast("復元できるデータがありません");
+  const modeSel=document.querySelector('input[name="xferMode"]:checked');
+  const merge=modeSel&&modeSel.value==="merge";
+  if(!confirm(merge?"今のデータを残して、コードのプレイヤーを追加します。よろしいですか?":"今のデータをすべて上書きします。よろしいですか?"))return;
+  const fixed={};
+  for(const name in o.players){
+    const base=newPlayer(name);const p=o.players[name]||{};
+    fixed[name]={...base,...p,name:name,
+      cons:{...base.cons,...(p.cons||{})},
+      company:{...base.company,...(p.company||{}),buildings:{...((p.company||{}).buildings||{})}},
+      items:p.items||{},estates:p.estates||{},staff:p.staff||{},catStats:p.catStats||{},
+      log:Array.isArray(p.log)?p.log:[],wrongIds:Array.isArray(p.wrongIds)?p.wrongIds:[]};
+  }
+  if(merge){
+    for(const name in fixed){
+      let n=name;
+      if(DB.players[n]){let i=2;while(DB.players[name+"("+i+")"])i++;n=name+"("+i+")";fixed[name].name=n}
+      DB.players[n]=fixed[name];
+    }
+    DB.imported={...DB.imported,...(o.imported||{})};
+  }else{
+    DB.players=fixed;
+    DB.imported=o.imported||{};
+    DB.current=fixed[o.current]?o.current:Object.keys(fixed)[0];
+  }
+  if(!DB.players[DB.current])DB.current=Object.keys(DB.players)[0];
+  S=DB.players[DB.current];
+  saveDB();
+  toast("データを復元しました");
+  render();
+}
+
 render();
 </script>
 </body>
